@@ -45,8 +45,6 @@ func (c *MyConnectionHandler) HandleConnection(ctx context.Context, connection t
 			return err
 		}
 	}
-
-	return nil
 }
 
 func main() {
