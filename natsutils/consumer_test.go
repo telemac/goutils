@@ -17,7 +17,9 @@ func TestNatsUtils_CreateConsumer(t *testing.T) {
 	config := cli.NewNatsConfig([]string{"nats://localhost:4222"}, "", "")
 
 	natsUtils, err := NewFromConfig(config)
-	assert.NoError(err)
+	if !assert.NoError(err) {
+		return
+	}
 	defer natsUtils.Close()
 
 	assert.NotNil(natsUtils.Nats())

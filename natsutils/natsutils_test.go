@@ -20,7 +20,9 @@ func TestNewFromConfig(t *testing.T) {
 	}, config)
 
 	natsUtils, err := NewFromConfig(config)
-	assert.NoError(err)
+	if !assert.NoError(err) {
+		return
+	}
 	defer natsUtils.Close()
 
 	assert.NotNil(natsUtils.Nats())

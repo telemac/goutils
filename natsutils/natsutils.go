@@ -64,7 +64,8 @@ func NewFromConfig(config *cli.NatsConfig) (*NatsUtils, error) {
 
 // Close closes the nats connection if established
 func (natsUtils *NatsUtils) Close() {
-	if natsUtils.nc != nil {
+	// nil-safe so callers can defer Close() right after a failed constructor
+	if natsUtils != nil && natsUtils.nc != nil {
 		natsUtils.nc.Flush()
 		natsUtils.nc.Close()
 	}

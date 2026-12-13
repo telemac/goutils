@@ -17,7 +17,9 @@ func TestNewJetstreamConsumer(t *testing.T) {
 	natsConnectString := "nats://localhost:4222"
 
 	nc, err := nats.Connect(natsConnectString)
-	assert.NoError(err)
+	if !assert.NoError(err) {
+		return
+	}
 	defer nc.Close()
 
 	jsConsumer, err := NewJetstreamConsumer(ctx, nc, JetstreamConsumerConfig{
@@ -30,7 +32,9 @@ func TestNewJetstreamConsumer(t *testing.T) {
 			"watchcom.alarm",
 		},
 	})
-	assert.NoError(err)
+	if !assert.NoError(err) {
+		return
+	}
 
 	for {
 		fetchResult, err := jsConsumer.Fetch(1, 10*time.Second)
