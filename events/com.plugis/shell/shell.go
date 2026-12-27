@@ -3,14 +3,18 @@ package shell
 import (
 	"context"
 	"errors"
-	"github.com/telemac/goutils/natsevents"
-	"github.com/telemac/goutils/net"
 	"os/exec"
+	"time"
 
 	"github.com/cloudevents/sdk-go/v2/event"
+	"github.com/cloudevents/sdk-go/v2/types"
 	"github.com/sirupsen/logrus"
+	"github.com/telemac/goutils/natsevents"
 	"github.com/telemac/goutils/natsservice"
+	"github.com/telemac/goutils/net"
 )
+
+const maxCommandTimeout = 5 * time.Minute
 
 type ShellCommandParams struct {
 	Command  []string `json:"command"`
@@ -20,6 +24,18 @@ type ShellCommandParams struct {
 
 type ShellService struct {
 	natsservice.NatsService
+}
+
+func commandTimeout(request *event.Event) (time.Duration, error) {
+	value, ok := request.Extensions()["timeout"]
+	if !ok {
+		return maxCommandTimeout, nil
+	}
+	seconds, err := types.ToInteger(value)
+	if err != nil || seconds <= 0 {
+		return 0, errors.New("timeout must be a positive integer in seconds")
+	}
+	return min(time.Duration(seconds)*time.Second, maxCommandTimeout), nil
 }
 
 func (svc *ShellService) eventHandler(topic string, receivedEvent *event.Event, payload []byte, err error) (*event.Event, error) {
@@ -48,21 +64,21 @@ func (svc *ShellService) eventHandler(topic string, receivedEvent *event.Event, 
 			svc.Logger().WithError(err).Warn("bad command parameters")
 			return nil, err
 		}
-		var cmd *exec.Cmd
-		if len(params.Command) == 1 {
-			cmd = exec.Command(params.Command[0])
-		} else if len(params.Command) > 1 {
-			cmd = exec.Command(params.Command[0], params.Command[1:]...)
+		timeout, err := commandTimeout(receivedEvent)
+		if err != nil {
+			return nil, err
 		}
 
-		//params.Command = append([]string{"sh", "-c"}, params.Command...)
-
+		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, params.Command[0], params.Command[1:]...)
+		// A descendant can keep the output pipes open after the command exits.
+		cmd.WaitDelay = time.Second
 		out, err := cmd.CombinedOutput()
+		if err != nil && ctx.Err() != nil {
+			err = ctx.Err()
+		}
 		params.Response, params.Error = string(out), err
-		//if params.Error != nil {
-		//	svc.Logger().WithError(err).WithField("command", params.Command).Warn("run command")
-		//	return nil, err
-		//}
 
 		svc.Logger().WithField("out", string(params.Response)).Debug("command output")
 

@@ -5,6 +5,10 @@ Topic : com.plugis.shell.B8:27:EB:E7:B3:4E
 Cloud events :
 - Type : com.plugis.shell.command
 - parameters : {"command": ["df","-lh","/"]}
+- The service stops the command after five minutes by default. Set the optional
+  CloudEvent `timeout` attribute (outside `data`) to a positive number of whole
+  seconds to request a shorter limit. Values above 300 are capped at 300.
+  The `event-sender -timeout` flag only controls how long the sender waits for a reply.
 - sample : 
 nats pub -s 'https://nats1.plugis.com' 'com.plugis.shell.B8:27:EB:E7:B3:4E' '{"type": "com.plugis.shell.command","data": {"command": ["df","-lh","/"]}, "id": "123","source": "manual","specversion": "1.0"}'
 
